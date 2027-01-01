@@ -47,6 +47,19 @@ nav button{
 }
 nav button.active{background:var(--card);color:var(--brand);box-shadow:0 1px 2px rgba(0,0,0,.06)}
 
+.auth-meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+#authGate{
+  position:fixed;inset:0;z-index:50;background:rgba(25,61,50,.94);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+  backdrop-filter:blur(6px);
+}
+.auth-card{
+  width:100%;max-width:380px;background:#fff;border-radius:14px;
+  padding:24px;box-shadow:0 20px 50px rgba(0,0,0,.28);
+}
+.auth-card h2{margin:0 0 6px;color:var(--brand);font:600 20px Georgia,serif}
+.auth-card .field{margin-top:12px}
+
 main{max-width:1160px;margin:24px auto;padding:0 20px}
 .card{
   background:var(--card);border:1px solid var(--line);
@@ -135,7 +148,7 @@ th{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;
 #toast{
   position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
   background:#1d221d;color:#fff;padding:10px 16px;border-radius:10px;
-  display:none;z-index:30;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.18);
+  display:none;z-index:60;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.18);
 }
 
 #modal{position:fixed;inset:0;background:rgba(15,20,17,.65);display:none;overflow:auto;z-index:20;padding:24px 16px}
@@ -171,7 +184,7 @@ th{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;
     width:210mm;height:auto;margin:0!important;padding:0!important;
     background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;
   }
-  header,main,#toast,.modal-bar{display:none!important}
+  header,main,#toast,.modal-bar,#authGate{display:none!important}
   #modal{position:static!important;display:block!important;padding:0!important;margin:0!important;overflow:visible!important;background:none!important}
   .sheet{width:100%!important;max-width:none!important;min-height:0!important;margin:0 auto!important;padding:5mm 8mm!important;box-shadow:none!important}
   .box-info{background:#fff!important}
@@ -180,6 +193,26 @@ th{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;
 </style>
 </head>
 <body>
+<div id="authGate">
+  <form class="auth-card" id="authForm">
+    <div class="section-kicker">Akses Terbatas</div>
+    <h2>Jembrana Hampers</h2>
+    <p class="hint">Masukkan nama staf dan PIN/Password untuk menyinkronkan data ke Google Spreadsheet.</p>
+    <div class="field">
+      <label for="authActor">Nama Staf</label>
+      <input id="authActor" required placeholder="Contoh: Admin / Kasir 1">
+    </div>
+    <div class="field">
+      <label for="authPin">PIN / Password</label>
+      <input id="authPin" type="password" required autocomplete="current-password">
+    </div>
+    <div class="actions" style="margin-top:16px">
+      <button type="submit" style="width:100%">Masuk &amp; Sync</button>
+    </div>
+    <p class="hint neg" id="authErr"></p>
+  </form>
+</div>
+
 <header>
   <div class="head-in">
     <div class="brand-wrap">
@@ -197,6 +230,11 @@ th{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;
       <button data-tab="reminders">Pengingat</button>
       <button data-tab="report">Keuangan</button>
     </nav>
+    <div class="auth-meta">
+      <span id="syncBadge" class="pill">Belum sync</span>
+      <button type="button" class="sec small" id="syncNowBtn">Sync</button>
+      <button type="button" class="sec small" id="logoutBtn">Keluar</button>
+    </div>
   </div>
 </header>
 
@@ -215,7 +253,7 @@ th{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;
 
 <section id="tab-catalog" class="hidden">
   <div class="card">
-    <div class="card-head"><div><h2>Katalog Produk & Harga</h2><p class="hint">Simpan produk ready stock agar nama, harga jual, dan modal terisi otomatis saat transaksi. Pesanan custom tetap bisa diketik manual.</p></div></div>
+    <div class="card-head"><div><h2>Katalog Produk &amp; Harga</h2><p class="hint">Simpan produk ready stock agar nama, harga jual, dan modal terisi otomatis saat transaksi. Pesanan custom tetap bisa diketik manual.</p></div></div>
     <form id="productForm" class="catalog-row">
       <div><label for="productName">Nama Produk *</label><input id="productName" required placeholder="Contoh: Hampers Premium"></div>
       <div><label for="productPrice">Harga Jual (Rp) *</label><input id="productPrice" data-money inputmode="numeric" required></div>
@@ -336,7 +374,7 @@ th{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;
       <thead><tr><th>No. Invoice</th><th>Tanggal</th><th>Pelanggan</th><th>Pesanan &amp; Catatan</th><th>Status</th><th>Pickup</th><th class="num">Total / Sisa</th><th>Aksi</th></tr></thead>
       <tbody id="historyBody"></tbody>
     </table></div>
-    <p class="hint">Data tersimpan di browser ini saja. Lakukan Backup Data secara rutin.</p>
+    <p class="hint">Data tersimpan di browser ini dan disinkronkan ke Google Spreadsheet setelah login.</p>
   </div>
 </section>
 
@@ -399,6 +437,10 @@ const KEY = "jembranaHampers.v1";
 const MAPS = "https://maps.app.goo.gl/ZtbxWwGH2fUh9jdx8?g_st=iw";
 const PAYMENT_INFO = "Transfer / QRIS: Konfirmasi ke WA 0851-1131-5622 (sertakan No. Invoice saat pelunasan).";
 
+// GANTI dengan URL Web App (/exec) hasil Deploy Google Apps Script Anda
+const CLOUD_URL = "https://script.google.com/macros/s/AKfycbzSkL3606JrkAJNN7bqSCsLnZ062WD-6QbIf5cErZr4l2fQKOJvA0OacFsrH7w2LK7u/exec";
+const SESSION_KEY = "jembranaHampers.session.v1";
+
 let db = {sales: [], expenses: [], products: [], counters: {}, meta: {lastBackup: "", logo: ""}};
 let editingId = null;
 let currentPreview = null;
@@ -414,10 +456,126 @@ try {
   }
 } catch (e) { loadFailed = true; }
 
+/* ---------- Auth & Cloud Sync (Apps Script) ---------- */
+function getSession() {
+  try {
+    const s = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
+    if (!s || !s.token || Date.now() > s.exp) return null;
+    return s;
+  } catch (_) { return null; }
+}
+function setSession(s) { sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)); }
+function clearSession() { sessionStorage.removeItem(SESSION_KEY); }
+function setSyncBadge(text, cls = "") {
+  const el = $("syncBadge");
+  if (!el) return;
+  el.textContent = text;
+  el.className = "pill" + (cls ? " " + cls : "");
+}
+function showAuthGate(msg = "") {
+  $("authErr").textContent = msg;
+  $("authGate").classList.remove("hidden");
+}
+function hideAuthGate() {
+  $("authErr").textContent = "";
+  $("authGate").classList.add("hidden");
+}
+function dbForCloud() {
+  const clone = JSON.parse(JSON.stringify(db));
+  if (clone.meta) clone.meta.logo = "";
+  return clone;
+}
+function isCloudConfigured() {
+  return CLOUD_URL && !CLOUD_URL.includes("TEMPEL_");
+}
+
+async function loginWithPin(actor, pin) {
+  if (!isCloudConfigured()) throw new Error("CLOUD_URL belum diisi di dalam file index.html.");
+  const res = await fetch(CLOUD_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action: "login", actor, pin })
+  });
+  const out = await res.json();
+  if (!out.ok) throw new Error(out.error || "Login gagal.");
+  const session = {
+    token: out.token,
+    actor: out.actor,
+    exp: Date.now() + (out.expiresInSec || 43200) * 1000
+  };
+  setSession(session);
+  return session;
+}
+
+async function pullFromCloud(silent = false) {
+  const s = getSession();
+  if (!s) { showAuthGate(); return; }
+  if (!isCloudConfigured()) { setSyncBadge("Belum diatur"); return; }
+  setSyncBadge("Mengambil...");
+  try {
+    const url = `${CLOUD_URL}?action=pull&token=${encodeURIComponent(s.token)}`;
+    const res = await fetch(url);
+    const out = await res.json();
+    if (out.code === "UNAUTHORIZED") {
+      clearSession();
+      showAuthGate("Sesi berakhir, silakan login ulang.");
+      setSyncBadge("Perlu login", "red");
+      return;
+    }
+    if (out.ok && out.db && Array.isArray(out.db.sales)) {
+      const localLogo = db.meta?.logo || "";
+      db = Object.assign({sales: [], expenses: [], products: [], counters: {}, meta: {lastBackup: "", logo: ""}}, out.db);
+      if (!Array.isArray(db.products)) db.products = [];
+      db.meta = Object.assign({lastBackup: "", logo: ""}, db.meta, {logo: localLogo || out.db.meta?.logo || ""});
+      loadFailed = false;
+      localStorage.setItem(KEY, JSON.stringify(db));
+      renderLogoUi(); renderDashboard(); renderHistory(); renderCatalog(); renderReport();
+      setSyncBadge(`Sync (${s.actor})`, "green");
+      if (!silent) toast("Data tersinkron dari Google Spreadsheet.");
+    } else {
+      setSyncBadge(`Online (${s.actor})`, "green");
+    }
+  } catch (_) {
+    setSyncBadge("Offline", "red");
+    if (!silent) toast("Gagal memuat data cloud, memakai data lokal.");
+  }
+}
+
+async function pushToCloud(silent = true) {
+  const s = getSession();
+  if (!s) { showAuthGate(); return false; }
+  if (!isCloudConfigured()) { setSyncBadge("Belum diatur"); return false; }
+  setSyncBadge("Menyimpan...");
+  try {
+    const res = await fetch(CLOUD_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "push", token: s.token, db: dbForCloud() })
+    });
+    const out = await res.json();
+    if (out.code === "UNAUTHORIZED") {
+      clearSession();
+      showAuthGate("Sesi berakhir, silakan login ulang.");
+      setSyncBadge("Perlu login", "red");
+      return false;
+    }
+    if (!out.ok) throw new Error(out.error || "Gagal menyimpan");
+    setSyncBadge(`Tersimpan (${s.actor})`, "green");
+    return true;
+  } catch (_) {
+    setSyncBadge("Antre lokal", "red");
+    if (!silent) toast("Tersimpan lokal, gagal kirim ke Spreadsheet.");
+    return false;
+  }
+}
+
 function persist() {
   if (loadFailed) { toast("Data lama tidak terbaca. Pulihkan dari backup sebelum menyimpan."); return false; }
-  try { localStorage.setItem(KEY, JSON.stringify(db)); return true; }
-  catch (e) { toast("Gagal menyimpan (mungkin ukuran logo terlalu besar atau penyimpanan penuh)."); return false; }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(db));
+    if (getSession() && isCloudConfigured()) pushToCloud(true);
+    return true;
+  } catch (e) { toast("Gagal menyimpan (mungkin ukuran logo terlalu besar atau penyimpanan penuh)."); return false; }
 }
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -823,56 +981,56 @@ function renderReport() {
 /* ---------- Katalog, Dashboard & Pengingat ---------- */
 let editingProductId = null;
 function renderCatalog() {
-  $('productBody').innerHTML = db.products.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p => {
-    const margin = p.price ? ((p.price-(p.cost||0))/p.price*100).toFixed(0)+'%' : '-';
+  $("productBody").innerHTML = db.products.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p => {
+    const margin = p.price ? ((p.price-(p.cost||0))/p.price*100).toFixed(0)+"%" : "-";
     return `<tr><td>${esc(p.name)}</td><td class="num">${rp(p.price)}</td><td class="num">${rp(p.cost||0)}</td><td class="num">${margin}</td><td><div class="actions"><button class="sec small" data-product-edit="${esc(p.id)}">Edit</button><button class="danger small" data-product-del="${esc(p.id)}">Hapus</button></div></td></tr>`;
-  }).join('') || `<tr><td colspan="5" class="hint">Belum ada produk. Tambahkan produk katalog pertama.</td></tr>`;
+  }).join("") || `<tr><td colspan="5" class="hint">Belum ada produk. Tambahkan produk katalog pertama.</td></tr>`;
 }
-function resetProductForm(){ editingProductId=null; $('productForm').reset(); $('saveProductBtn').textContent='Simpan Produk'; $('cancelProductBtn').classList.add('hidden'); }
-$('productForm').onsubmit = e => {
+function resetProductForm(){ editingProductId=null; $("productForm").reset(); $("saveProductBtn").textContent="Simpan Produk"; $("cancelProductBtn").classList.add("hidden"); }
+$("productForm").onsubmit = e => {
   e.preventDefault();
-  const name=$('productName').value.trim(), price=money($('productPrice').value), cost=money($('productCost').value);
-  if(!name || !price) return toast('Nama dan harga jual produk wajib diisi.');
+  const name=$("productName").value.trim(), price=money($("productPrice").value), cost=money($("productCost").value);
+  if(!name || !price) return toast("Nama dan harga jual produk wajib diisi.");
   const duplicate=db.products.find(p=>p.name.toLowerCase()===name.toLowerCase() && p.id!==editingProductId);
-  if(duplicate) return toast('Nama produk sudah ada di katalog.');
+  if(duplicate) return toast("Nama produk sudah ada di katalog.");
   const old=JSON.stringify(db.products);
   if(editingProductId){ const p=db.products.find(x=>x.id===editingProductId); Object.assign(p,{name,price,cost}); }
   else db.products.push({id:uid(),name,price,cost});
   if(!persist()){db.products=JSON.parse(old);return;}
-  resetProductForm(); renderCatalog(); toast('Katalog produk tersimpan.');
+  resetProductForm(); renderCatalog(); toast("Katalog produk tersimpan.");
 };
-$('cancelProductBtn').onclick=resetProductForm;
-$('productBody').onclick=e=>{
-  const edit=e.target.closest('[data-product-edit]'), del=e.target.closest('[data-product-del]');
-  if(edit){const p=db.products.find(x=>x.id===edit.dataset.productEdit);if(!p)return;editingProductId=p.id;$('productName').value=p.name;$('productPrice').value=fmtMoney(p.price);$('productCost').value=fmtMoney(p.cost||0);$('saveProductBtn').textContent='Perbarui Produk';$('cancelProductBtn').classList.remove('hidden');$('productName').focus();}
-  if(del && confirmClick(del)){const id=del.dataset.productDel;db.products=db.products.filter(p=>p.id!==id);if(!persist())return;renderCatalog();toast('Produk dihapus dari katalog. Riwayat transaksi tidak berubah.');}
+$("cancelProductBtn").onclick=resetProductForm;
+$("productBody").onclick=e=>{
+  const edit=e.target.closest("[data-product-edit]"), del=e.target.closest("[data-product-del]");
+  if(edit){const p=db.products.find(x=>x.id===edit.dataset.productEdit);if(!p)return;editingProductId=p.id;$("productName").value=p.name;$("productPrice").value=fmtMoney(p.price);$("productCost").value=fmtMoney(p.cost||0);$("saveProductBtn").textContent="Perbarui Produk";$("cancelProductBtn").classList.remove("hidden");$("productName").focus();}
+  if(del && confirmClick(del)){const id=del.dataset.productDel;db.products=db.products.filter(p=>p.id!==id);if(!persist())return;renderCatalog();toast("Produk dihapus dari katalog. Riwayat transaksi tidak berubah.");}
 };
 function reminders(){
   const now=today(), horizon=new Date(); horizon.setDate(horizon.getDate()+7); const end=`${horizon.getFullYear()}-${pad(horizon.getMonth()+1)}-${pad(horizon.getDate())}`;
   const out=[];
   db.sales.forEach(s=>{
-    const t=totals(s), status=s.orderStatus||'Menunggu';
-    if(status!=='Selesai' && s.pickupDate){
-      if(s.pickupDate<now) out.push({kind:'overdue',date:s.pickupDate,title:s.customer,desc:`${s.number} · Pickup terlewat · ${status}`,tag:'Pickup terlewat'});
-      else if(s.pickupDate<=end) out.push({kind:'soon',date:s.pickupDate,title:s.customer,desc:`${s.number} · ${status}`,tag:'Pickup mendekat'});
+    const t=totals(s), status=s.orderStatus||"Menunggu";
+    if(status!=="Selesai" && s.pickupDate){
+      if(s.pickupDate<now) out.push({kind:"overdue",date:s.pickupDate,title:s.customer,desc:`${s.number} · Pickup terlewat · ${status}`,tag:"Pickup terlewat"});
+      else if(s.pickupDate<=end) out.push({kind:"soon",date:s.pickupDate,title:s.customer,desc:`${s.number} · ${status}`,tag:"Pickup mendekat"});
     }
-    if(t.due>0) out.push({kind:'payment',date:s.dueDate||s.pickupDate||s.date,title:s.customer,desc:`${s.number} · Sisa ${rp(t.due)}`,tag:'Belum lunas'});
+    if(t.due>0) out.push({kind:"payment",date:s.dueDate||s.pickupDate||s.date,title:s.customer,desc:`${s.number} · Sisa ${rp(t.due)}`,tag:"Belum lunas"});
   });
   return out.sort((a,b)=>a.date.localeCompare(b.date));
 }
 function reminderHtml(items){
-  return items.map(r=>`<div class="reminder ${r.kind==='overdue'?'overdue':''}"><div class="reminder-main"><b>${esc(r.title)}</b><small>${esc(r.desc)} · ${fmtDate(r.date)}</small></div><span class="pill ${r.kind==='overdue'?'red':r.kind==='payment'?'':'green'}">${esc(r.tag)}</span></div>`).join('') || `<p class="hint">Tidak ada pengingat saat ini. Semua terlihat terkendali!</p>`;
+  return items.map(r=>`<div class="reminder ${r.kind==="overdue"?"overdue":""}"><div class="reminder-main"><b>${esc(r.title)}</b><small>${esc(r.desc)} · ${fmtDate(r.date)}</small></div><span class="pill ${r.kind==="overdue"?"red":r.kind==="payment"?"":"green"}">${esc(r.tag)}</span></div>`).join("") || `<p class="hint">Tidak ada pengingat saat ini. Semua terlihat terkendali!</p>`;
 }
-function renderReminders(){ $('reminderList').innerHTML=reminderHtml(reminders()); }
+function renderReminders(){ $("reminderList").innerHTML=reminderHtml(reminders()); }
 function renderDashboard(){
-  const month=today().slice(0,7), sales=db.sales.filter(s=>(s.date||'').startsWith(month));
+  const month=today().slice(0,7), sales=db.sales.filter(s=>(s.date||"").startsWith(month));
   const revenue=sales.reduce((a,s)=>a+totals(s).netSales,0), collected=sales.reduce((a,s)=>a+totals(s).paid,0), due=db.sales.reduce((a,s)=>a+totals(s).due,0);
-  const pending=db.sales.filter(s=>(s.orderStatus||'Menunggu')!=='Selesai').length;
-  const costs=sales.reduce((a,s)=>a+totals(s).cost,0), expenses=db.expenses.filter(e=>(e.date||'').startsWith(month)).reduce((a,e)=>a+e.amount,0), profit=revenue-costs-expenses;
-  $('dashboardStats').innerHTML=[['Omzet bulan ini',rp(revenue)],['Kas masuk bulan ini',rp(collected)],['Pesanan berjalan',pending],['Estimasi laba bersih',rp(profit)],['Total piutang',rp(due)]].map(([l,v])=>`<div class="stat"><span>${esc(l)}</span><b>${v}</b></div>`).join('');
-  $('dashboardReminders').innerHTML=reminderHtml(reminders().slice(0,5));
-  const latest=db.sales.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,5);
-  $('recentSales').innerHTML=latest.map(s=>{const t=totals(s);return `<div class="reminder"><div class="reminder-main"><b>${esc(s.customer)}</b><small>${esc(s.number)} · ${fmtDate(s.date)}</small></div><div style="text-align:right"><b>${rp(t.grand)}</b><small style="display:block;color:var(--muted)">${esc(s.orderStatus||'Menunggu')}</small></div></div>`}).join('')||`<p class="hint">Belum ada transaksi. Pesanan pertama akan muncul di sini.</p>`;
+  const pending=db.sales.filter(s=>(s.orderStatus||"Menunggu")!=="Selesai").length;
+  const costs=sales.reduce((a,s)=>a+totals(s).cost,0), expenses=db.expenses.filter(e=>(e.date||"").startsWith(month)).reduce((a,e)=>a+e.amount,0), profit=revenue-costs-expenses;
+  $("dashboardStats").innerHTML=[["Omzet bulan ini",rp(revenue)],["Kas masuk bulan ini",rp(collected)],["Pesanan berjalan",pending],["Estimasi laba bersih",rp(profit)],["Total piutang",rp(due)]].map(([l,v])=>`<div class="stat"><span>${esc(l)}</span><b>${v}</b></div>`).join("");
+  $("dashboardReminders").innerHTML=reminderHtml(reminders().slice(0,5));
+  const latest=db.sales.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,5);
+  $("recentSales").innerHTML=latest.map(s=>{const t=totals(s);return `<div class="reminder"><div class="reminder-main"><b>${esc(s.customer)}</b><small>${esc(s.number)} · ${fmtDate(s.date)}</small></div><div style="text-align:right"><b>${rp(t.grand)}</b><small style="display:block;color:var(--muted)">${esc(s.orderStatus||"Menunggu")}</small></div></div>`}).join("")||`<p class="hint">Belum ada transaksi. Pesanan pertama akan muncul di sini.</p>`;
 }
 
 /* ---------- Events ---------- */
@@ -886,7 +1044,7 @@ function showTab(name) {
   if (name === "report") renderReport();
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
-document.addEventListener('click',e=>{const b=e.target.closest('[data-goto]');if(b)showTab(b.dataset.goto);});
+document.addEventListener("click", e => { const b = e.target.closest("[data-goto]"); if (b) showTab(b.dataset.goto); });
 document.addEventListener("input", e => { if (e.target.matches("[data-money]")) e.target.value = fmtMoney(e.target.value); });
 $("payStatus").addEventListener("change", () => { syncPayUi(); recalc(); });
 $("saleForm").addEventListener("input", recalc);
@@ -906,6 +1064,32 @@ $("closeBtn").onclick = closePreview;
 document.addEventListener("keydown", e => { if (e.key === "Escape") closePreview(); });
 $("search").oninput = renderHistory;
 $("filterPay").onchange = renderHistory;
+
+$("authForm").onsubmit = async e => {
+  e.preventDefault();
+  const actor = $("authActor").value.trim();
+  const pin = $("authPin").value;
+  $("authErr").textContent = "";
+  const btn = e.target.querySelector("button[type='submit']");
+  btn.disabled = true; btn.textContent = "Memverifikasi...";
+  try {
+    await loginWithPin(actor, pin);
+    $("authPin").value = "";
+    hideAuthGate();
+    await pullFromCloud(false);
+  } catch (err) {
+    $("authErr").textContent = err.message || "Gagal login.";
+  } finally {
+    btn.disabled = false; btn.textContent = "Masuk & Sync";
+  }
+};
+$("syncNowBtn").onclick = () => pullFromCloud(false);
+$("logoutBtn").onclick = () => {
+  clearSession();
+  setSyncBadge("Perlu login");
+  showAuthGate();
+  toast("Anda sudah keluar.");
+};
 
 $("historyBody").onclick = e => {
   const btn = e.target.closest("[data-act]"); if (!btn) return;
@@ -998,6 +1182,12 @@ renderLogoUi();
 resetForm();
 renderDashboard();
 if (loadFailed) toast("Data tersimpan tidak bisa dibaca.");
+if (getSession()) {
+  hideAuthGate();
+  pullFromCloud(true);
+} else {
+  showAuthGate();
+}
 </script>
 </body>
 </html>
